@@ -1,50 +1,39 @@
-```mermaid
-graph TD
-  A[Transaction Simulator] -->|Produce| B((Kafka: transactions))
-  B -->|Consume| C(Fraud Inference Service<br>The Shield)
-  C <-->|Feature Store| D[(Redis)]
-  C -->|Alerts| E((Kafka: fraud_alerts))
-  E -->|Consume| F(WebSocket Service)
-  F -->|Real-time| G[Next.js Dashboard]
-  C -->|Metrics| H((Prometheus))
-  H -->|Visualize| I[Grafana]
+# SentinelFraud
+
+Gives each payment a risk score and raises a flag when it is too high.
+
+<img src=".github/assets/poster.svg" width="100%" alt="SentinelFraud. Gives each payment a risk score and raises a flag when it is too high. Payments arrive one by one in a stream. A model scores them with the history of the customer. If it fails, fixed rules take over. A risky payment appears at once on the dashboard.">
+
+## How it works
+
+1. Payments arrive one by one in a stream.
+2. A model scores them with the history of the customer. If it fails, fixed rules take over.
+3. A risky payment appears at once on the dashboard.
+
+## What is inside
+
+- Payment generator to try it without real data
+- Scoring service with an XGBoost model and a rules backup
+- Training pipeline, live dashboard, Prometheus figures
+
+## Good to know
+
+It runs on generated payments. It has never been used on real ones.
+
+## Run it
+
+```bash
+docker compose up -d        # Kafka, Redis and services
+npm install
+npm run dev                 # dashboard
 ```
 
-```mermaid
-sequenceDiagram
-  participant P as Producer
-  participant K as Kafka
-  participant I as Inference (FastAPI)
-  participant R as Redis (Feature Store)
-  participant W as WebSocket API
-  participant D as Dashboard
-  
-  P->>K: Send Transaction
-  K->>I: Stream Transaction
-  I->>R: Fetch Historical Features
-  R-->>I: Features Data
-  I->>I: Execute Scoring <br>(XGBoost / Rules)
-  I->>R: Update Statistics
-  
-  alt Risk > Threshold
-      I->>K: Publish Fraud Alert
-      K->>W: Consume Alert
-      W->>D: Push Alert (Socket.IO)
-  end
-```
+These commands come from the project files. They have not been tested again for this page.
 
-```mermaid
-flowchart LR
-    subgraph Offline [Training Pipeline]
-      A[Raw Data] --> B[Feature Engineering]
-      B --> C[Model Training<br>SMOTE + XGBoost]
-      C --> D[Evaluation<br>ROC-AUC, PR-AUC]
-      D --> E[Artifacts]
-    end
+## Built with
 
-    subgraph Online [Inference Pipeline]
-      E --> F[Model Deployment]
-      F --> G[Real-time Scoring]
-      G --> H[Fallback Rules]
-    end
-```
+Kafka, Redis, FastAPI, XGBoost, Next.js, Socket.IO.
+
+---
+
+Made by [Selma Haci](https://github.com/selmahacii).
